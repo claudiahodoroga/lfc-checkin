@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liffey Founders Club — Pre-Event Check-In</title>
+  <title>Liffey Founders Club — Event Check-In & Debrief</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -333,7 +333,7 @@
       border-color: var(--ink);
     }
 
-    /* Emoji Reaction Scale (Q8) */
+    /* Emoji Reaction Scale */
     .scale-wrap {
       background: var(--surface);
       border: 2px solid var(--ink);
@@ -396,7 +396,7 @@
       border-top: 1px dashed var(--border);
     }
 
-    /* Tappable Tag Cloud (Q9) */
+    /* Tappable Tag Cloud */
     .tags-cloud {
       display: flex;
       flex-wrap: wrap;
@@ -460,6 +460,27 @@
 
     .text-input::placeholder {
       color: #9A958C;
+    }
+
+    textarea.text-input {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-bottom: 6px;
     }
 
     /* Primary & Secondary Action Buttons */
@@ -543,7 +564,7 @@
       font-weight: 600;
     }
 
-    /* Archetype Result Card */
+    /* Result Card */
     .result-card {
       background: var(--surface);
       border: 2px solid var(--ink);
@@ -702,20 +723,7 @@
         <div class="brand-pill"><span class="brand-dot"></span> Liffey Founders Club</div>
         <div class="step-counter" id="step-counter">1 / 12</div>
       </div>
-      <div class="stage-pills">
-        <div class="stage-pill" id="stage-0">
-          <span class="stage-label">1. Vibe Check</span>
-          <div class="stage-bar"><div class="stage-fill" id="fill-0"></div></div>
-        </div>
-        <div class="stage-pill" id="stage-1">
-          <span class="stage-label">2. Your Style</span>
-          <div class="stage-bar"><div class="stage-fill" id="fill-1"></div></div>
-        </div>
-        <div class="stage-pill" id="stage-2">
-          <span class="stage-label">3. Snapshot</span>
-          <div class="stage-bar"><div class="stage-fill" id="fill-2"></div></div>
-        </div>
-      </div>
+      <div class="stage-pills" id="stage-pills"></div>
     </div>
   </header>
 
@@ -734,18 +742,25 @@
   <script>
     /**
      * ============================================================================
-     * EVENT CONFIG — UPDATE THIS LINK FOR EACH UPCOMING EVENT
+     * DEVELOPER MODE & EVENT CONFIG
      * ============================================================================
+     * Switch SURVEY_MODE between "pre" (before event) and "post" (after event).
+     * You can also preview either mode anytime via URL: ?mode=pre or ?mode=post
      */
+    const SURVEY_MODE = "post"; // <-- Change to "pre" or "post"
     const EVENT_SIGNUP_URL = "https://lu.ma/liffeyfoundersclub";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramMode = urlParams.get("mode");
+    const ACTIVE_MODE = (paramMode === "pre" || paramMode === "post") ? paramMode : SURVEY_MODE;
 
     /**
      * ============================================================================
-     * DATABASE SUBMISSION HOOK (Vercel Serverless Proxy -> Supabase)
+     * DATABASE SUBMISSION HOOK (Routes to pre or post table via /api/submit)
      * ============================================================================
      */
     async function submitSurveyData(payload) {
-      console.log("LFC Survey Payload:", JSON.stringify(payload, null, 2));
+      console.log(`LFC Survey Payload (${payload.mode}):`, JSON.stringify(payload, null, 2));
 
       if (window.location.protocol === "file:") {
         return { ok: true, mode: "local_demo" };
@@ -766,7 +781,7 @@
 
     /**
      * ============================================================================
-     * SURVEY QUESTIONS & REFINED COPY
+     * PRE-EVENT QUESTIONS (Mode: "pre")
      * ============================================================================
      */
     const STARTUP_TERMS = [
@@ -777,7 +792,7 @@
       "Cap Table", "Pre/Post-Money Valuation", "Dilution & Option Pool"
     ];
 
-    const QUESTIONS = [
+    const PRE_QUESTIONS = [
       {
         id: "attendance_history",
         stage: 0,
@@ -947,26 +962,258 @@
 
     /**
      * ============================================================================
-     * STATE & NAVIGATION
+     * POST-EVENT QUESTIONS (Mode: "post")
      * ============================================================================
      */
+    const POST_QUESTIONS = [
+      {
+        id: "post_room_vibe",
+        stage: 0,
+        type: "scale",
+        autoAdvance: true,
+        eyebrow: "Debrief 1",
+        title: "Be honest—how did the room actually feel?",
+        subtitle: "Tap the reaction that comes closest to your gut takeaway.",
+        scale: [
+          { value: 1, emoji: "🥶", label: "A bit stiff — hard to break into conversations" },
+          { value: 2, emoji: "🔁", label: "Repetitive — kept having the same surface-level chats" },
+          { value: 3, emoji: "😐", label: "Fine — some good moments, some lull periods" },
+          { value: 4, emoji: "🔥", label: "Energizing — good flow and genuinely interesting people" },
+          { value: 5, emoji: "⚡", label: "Electric — left with fresh momentum and real next steps" }
+        ]
+      },
+      {
+        id: "post_pitched_status",
+        stage: 0,
+        type: "single",
+        autoAdvance: true,
+        eyebrow: "Debrief 2",
+        title: "Did you end up pitching or sharing an idea with the room?",
+        subtitle: "No judgment either way—this helps us see where friction happens.",
+        options: [
+          { value: "Yes, I pitched", emoji: "🎤", label: "Yes, I pitched", desc: "Got up and shared what I'm working on" },
+          { value: "Wanted to, didn't", emoji: "🤔", label: "Wanted to, but didn't", desc: "Had something in mind, held back" },
+          { value: "No, listener mode", emoji: "👂", label: "No, came to listen & network", desc: "Wasn't planning to pitch this time" }
+        ]
+      },
+      {
+        id: "post_pitch_outcome",
+        stage: 0,
+        type: "single",
+        autoAdvance: true,
+        condition: (ans) => ans.post_pitched_status === "Yes, I pitched",
+        eyebrow: "Debrief 2b • Pitchers",
+        title: "When you shared your idea, what did you actually get back?",
+        subtitle: "Pick the one that matches best.",
+        options: [
+          { value: "Actionable pushback", emoji: "🔍", label: "Actionable pushback", desc: "People spotted blind spots I hadn't thought of" },
+          { value: "Useful connections", emoji: "🤝", label: "Useful connections", desc: "Someone offered help, intros, or skills" },
+          { value: "Mostly polite nods", emoji: "🙂", label: "Mostly polite nods", desc: "Encouraging, though I wanted deeper critique" },
+          { value: "Not enough time", emoji: "⏱️", label: "Not enough time", desc: "Felt rushed before we could dig into the problem" }
+        ]
+      },
+      {
+        id: "post_pitch_blocker",
+        stage: 0,
+        type: "single",
+        autoAdvance: true,
+        condition: (ans) => ans.post_pitched_status === "Wanted to, didn't",
+        eyebrow: "Debrief 2b • Holding Back",
+        title: "What held you back from grabbing the mic?",
+        subtitle: "Be candid—we're testing lower-stakes ways to share.",
+        options: [
+          { value: "Format felt too high-stakes", emoji: "😬", label: "Format felt too high-stakes", desc: "Would have preferred a smaller table circle or random draw" },
+          { value: "Idea felt too raw", emoji: "🛠️", label: "Idea felt too raw", desc: "Wanted it more polished before speaking up" },
+          { value: "Time or energy ran out", emoji: "⌛", label: "Time / energy ran out", desc: "Didn't get an opening" },
+          { value: "Chats changed my mind", emoji: "💡", label: "Conversations changed my mind", desc: "Realized after chatting that I needed to rethink it first" }
+        ]
+      },
+      {
+        id: "post_cross_industry_angle",
+        stage: 1,
+        type: "single",
+        autoAdvance: true,
+        eyebrow: "Debrief 3",
+        title: "Did you talk to someone outside your usual bubble who gave you a genuinely new angle?",
+        subtitle: "We're curious how much cross-pollination actually happens.",
+        options: [
+          { value: "Yes, game-changer", emoji: "💥", label: "Yes, game-changer", desc: "Changed how I'm thinking about what I'm building" },
+          { value: "Yes, solid perspective", emoji: "🌍", label: "Yes, solid perspective", desc: "Good fresh eyes, even if nothing shifted drastically" },
+          { value: "Echo chamber", emoji: "🔁", label: "Mostly talked to similar profiles", desc: "Felt like the same roles and industries" },
+          { value: "Mostly small talk", emoji: "💬", label: "Mostly small talk", desc: "Kept repeating the same intro pitch" }
+        ]
+      },
+      {
+        id: "post_what_was_rewarded",
+        stage: 1,
+        type: "single",
+        autoAdvance: true,
+        eyebrow: "Debrief 4",
+        title: "Looking back at the pitches and chats, what felt more rewarded in the room?",
+        subtitle: "Your honest read on the room's dynamic.",
+        options: [
+          { value: "Confidence & polish", emoji: "✨", label: "Confidence & polish", desc: "Smooth talkers with big visions stole the spotlight" },
+          { value: "Real problem-solving", emoji: "🧩", label: "Real problem-solving", desc: "People digging into messy, practical challenges" },
+          { value: "Balanced mix", emoji: "⚖️", label: "A balanced mix of both", desc: "Good energy without losing substance" }
+        ]
+      },
+      {
+        id: "post_format_vote",
+        stage: 1,
+        type: "single",
+        autoAdvance: true,
+        eyebrow: "Debrief 5 • Next Experiment",
+        title: "If we could test ONE format tweak at the next LFC night, which would you vote for?",
+        subtitle: "Pick whichever sounds most useful to you.",
+        options: [
+          {
+            value: "Themed table pods",
+            emoji: "🪑",
+            label: "Themed table pods",
+            desc: "Pods grouped by idea stage (e.g., Validating, Building MVP, Looking for Co-founder)"
+          },
+          {
+            value: "Anonymous idea teardown",
+            emoji: "🕵️",
+            label: "Anonymous idea teardown",
+            desc: "Ideas are submitted anonymously and unpacked together by the room before the founder reveals themselves at the end"
+          },
+          {
+            value: "Low-stakes random lottery",
+            emoji: "🎲",
+            label: "Low-stakes random lottery",
+            desc: "60-second raw ideas pulled from a hat, no slides or prep required"
+          },
+          {
+            value: "Open mingling",
+            emoji: "🍻",
+            label: "Open mingling (no set structure)",
+            desc: "Casual networking and spontaneous pitches, letting people float between conversations on their own"
+          }
+        ]
+      },
+      {
+        id: "post_bring_friend",
+        stage: 2,
+        type: "single",
+        autoAdvance: true,
+        eyebrow: "Debrief 6",
+        title: "Would you bring a builder friend to the next one?",
+        subtitle: "Helps us gauge word-of-mouth momentum.",
+        options: [
+          { value: "Definitely", emoji: "🙌", label: "Definitely", desc: "Already thinking of someone to invite" },
+          { value: "Maybe, if format tightens", emoji: "🤏", label: "Maybe, if the format tightens up", desc: "Depends on the structure next time" },
+          { value: "Probably not", emoji: "👋", label: "Probably not", desc: "Wasn't quite my scene" }
+        ]
+      },
+      {
+        id: "post_stay_connected",
+        stage: 2,
+        type: "closing_post",
+        isLast: true,
+        eyebrow: "Debrief 7 • Stay Connected",
+        title: "Any final thoughts—and want to stay in the loop?",
+        subtitle: "Both fields are completely optional, but super helpful.",
+        noteLabel: "Any specific moment, conversation, or friction point we should know about?",
+        notePlaceholder: "Quick takeaway or suggestion (optional)...",
+        contactLabel: "Stay connected / help us test new formats (Email, LinkedIn, or X)",
+        contactPlaceholder: "you@example.com or @handle (optional)"
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * MODE CONFIGURATION & STATE
+     * ============================================================================
+     */
+    const MODE_META = {
+      pre: {
+        welcomeTitle: "Liffey Founders Club",
+        welcomeDesc: "A quick, 2-minute check-in on how you like to build, network, and share ideas.",
+        startBtn: "Start Check-in →",
+        stages: ["1. Vibe Check", "2. Your Style", "3. Snapshot"],
+        questions: PRE_QUESTIONS,
+        finishBtn: "Finish & See Profile ✨",
+        resultBadge: "Check-in Complete • Your Builder Profile",
+        shareLabel: "Share the next event",
+        shareCopy: (archName) => `Heading to the next Liffey Founders Club in Dublin (my builder profile: ${archName}). Come along if you're building or exploring ideas:`
+      },
+      post: {
+        welcomeTitle: "Liffey Founders Club",
+        welcomeDesc: "Thanks for coming out! A 90-second debrief on how the night actually felt—and what we should experiment with next.",
+        startBtn: "Start Quick Debrief →",
+        stages: ["1. The Room", "2. Dynamics", "3. Stay Connected"],
+        questions: POST_QUESTIONS,
+        finishBtn: "Submit & See Profile ✨",
+        resultBadge: "Debrief Complete • Your Builder Profile",
+        shareLabel: "Invite a builder to the next one",
+        shareCopy: (archName) => `Just wrapped up the Liffey Founders Club debrief in Dublin (my builder profile: ${archName}). Join the next one if you're building or exploring ideas:`
+      }
+    };
+
     const state = {
+      mode: ACTIVE_MODE,
       screen: "welcome", // "welcome" | "survey" | "result"
       currentIndex: 0,
       direction: "forward",
       answers: {
         desired_perspectives: [],
-        startup_literacy: []
+        startup_literacy: [],
+        post_note: "",
+        contact_info: ""
       },
       otherIdentityText: "",
       archetype: null
     };
 
     function getActiveQuestions() {
-      return QUESTIONS.filter(q => !q.condition || q.condition(state.answers));
+      const qs = MODE_META[state.mode].questions;
+      return qs.filter(q => !q.condition || q.condition(state.answers));
     }
 
-    function computeArchetype(ans) {
+    function computeArchetype(ans, mode) {
+      if (mode === "post") {
+        const vote = ans.post_format_vote;
+        const angle = ans.post_cross_industry_angle;
+        const pitched = ans.post_pitched_status;
+
+        if (vote === "Anonymous idea teardown" || ans.post_what_was_rewarded === "Real problem-solving") {
+          return {
+            emoji: "🔍",
+            name: "The Pragmatic Validator",
+            tagline: "Allergic to fluff, hungry for unfiltered truth.",
+            description: "You value substance over stage polish and want honest critique that actually moves a project forward. Anonymous teardowns and sharp peer feedback are your sweet spot.",
+            traits: ["Truth-Seeker", "Low-Ego Builder", "Signal Over Noise"]
+          };
+        }
+        if (pitched === "Yes, I pitched" || vote === "Low-stakes random lottery") {
+          return {
+            emoji: "⚡",
+            name: "The Bold Stage-Runner",
+            tagline: "Bias for action, ready to test ideas in the wild.",
+            description: "You're willing to put raw concepts in front of the room and learn in public. Next time, pair that momentum with someone from a totally different industry to spot blind spots.",
+            traits: ["Mic-Ready", "Fast Mover", "High Conviction"]
+          };
+        }
+        if (angle === "Yes, game-changer" || angle === "Yes, solid perspective" || pitched === "No, listener mode") {
+          return {
+            emoji: "🧭",
+            name: "The Connector & Catalyst",
+            tagline: "Sharp listener, cross-pollinator, high-signal conversationalist.",
+            description: "You thrive on unexpected angles from outside your own industry and make the room sharper by asking great questions.",
+            traits: ["Deep Listener", "Dot-Connector", "Cross-Disciplinary"]
+          };
+        }
+        return {
+          emoji: "📐",
+          name: "The Quiet Architect",
+          tagline: "Thoughtful, observant, building substance over hype.",
+          description: "You prefer focused, high-signal conversations over surface-level small talk. Structured table pods and deeper build sessions are right up your alley.",
+          traits: ["Deep Thinker", "Craft-Focused", "Pod-Ready"]
+        };
+      }
+
+      // Pre-event archetype logic
       const pitch = ans.preferred_pitch_format;
       const goal = ans.feedback_goal;
       const status = ans.builder_status;
@@ -1010,7 +1257,7 @@
 
     /**
      * ============================================================================
-     * SHAREABLE IMAGE CARD GENERATOR (HTML5 Canvas -> PNG Download / Native Share)
+     * SHAREABLE STORY CARD GENERATOR (1080x1920 PNG)
      * ============================================================================
      */
     function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -1038,90 +1285,87 @@
 
       const canvas = document.createElement("canvas");
       canvas.width = 1080;
-      canvas.height = 1080;
+      canvas.height = 1920;
       const ctx = canvas.getContext("2d");
 
-      // Background
       ctx.fillStyle = "#FAF9F6";
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, 1080, 1920);
 
-      // Subtle dot pattern
       ctx.fillStyle = "#DCD8CE";
-      for (let x = 40; x < 1080; x += 36) {
-        for (let y = 40; y < 1080; y += 36) {
+      for (let x = 44; x < 1080; x += 38) {
+        for (let y = 44; y < 1920; y += 38) {
           ctx.beginPath();
-          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Main Card Shadow
       ctx.fillStyle = "#171614";
       ctx.beginPath();
-      ctx.roundRect(96, 112, 900, 870, 44);
+      ctx.roundRect(96, 258, 900, 1340, 48);
       ctx.fill();
 
-      // Main Card Surface
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#171614";
       ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.roundRect(80, 96, 900, 870, 44);
+      ctx.roundRect(80, 240, 900, 1340, 48);
       ctx.fill();
       ctx.stroke();
 
-      // Header Pill
       ctx.fillStyle = "#CCFBF1";
       ctx.beginPath();
-      ctx.roundRect(140, 156, 390, 52, 26);
+      ctx.roundRect(140, 310, 410, 56, 28);
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.stroke();
 
       ctx.fillStyle = "#0F766E";
-      ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("LIFFEY FOUNDERS CLUB", 168, 190);
+      ctx.font = "800 23px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("LIFFEY FOUNDERS CLUB", 170, 346);
 
-      // Emoji
-      ctx.font = "110px sans-serif";
-      ctx.fillText(arch.emoji, 140, 340);
+      ctx.font = "130px sans-serif";
+      ctx.fillText(arch.emoji, 140, 520);
 
-      // Archetype Title
       ctx.fillStyle = "#171614";
-      ctx.font = "400 78px 'Instrument Serif', Georgia, serif";
-      ctx.fillText(arch.name, 140, 440);
+      ctx.font = "400 88px 'Instrument Serif', Georgia, serif";
+      wrapCanvasText(ctx, arch.name, 140, 640, 780, 96);
 
-      // Tagline
       ctx.fillStyle = "#D94120";
-      ctx.font = "700 30px 'Plus Jakarta Sans', sans-serif";
-      wrapCanvasText(ctx, arch.tagline, 140, 505, 780, 42);
+      ctx.font = "700 34px 'Plus Jakarta Sans', sans-serif";
+      wrapCanvasText(ctx, arch.tagline, 140, 825, 780, 48);
 
-      // Description
       ctx.fillStyle = "#5E5B55";
-      ctx.font = "500 28px 'Plus Jakarta Sans', sans-serif";
-      wrapCanvasText(ctx, arch.description, 140, 610, 780, 42);
+      ctx.font = "500 32px 'Plus Jakarta Sans', sans-serif";
+      wrapCanvasText(ctx, arch.description, 140, 965, 780, 48);
 
-      // Trait Chips
       let chipX = 140;
-      const chipY = 815;
-      ctx.font = "700 24px 'Plus Jakarta Sans', sans-serif";
+      let chipY = 1280;
+      ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
       arch.traits.forEach(trait => {
         const textW = ctx.measureText(trait).width;
-        const boxW = textW + 44;
+        const boxW = textW + 46;
+        if (chipX + boxW > 920) {
+          chipX = 140;
+          chipY += 74;
+        }
         ctx.fillStyle = "#F3F1EC";
         ctx.strokeStyle = "#171614";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(chipX, chipY, boxW, 54, 16);
+        ctx.roundRect(chipX, chipY, boxW, 58, 16);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#171614";
-        ctx.fillText(trait, chipX + 22, chipY + 35);
+        ctx.fillText(trait, chipX + 23, chipY + 38);
         chipX += boxW + 18;
       });
 
-      // Trigger download or mobile Web Share
+      ctx.fillStyle = "#5E5B55";
+      ctx.font = "700 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("See you at the next Liffey Founders Club • Dublin", 140, 1510);
+
       canvas.toBlob(async (blob) => {
         const file = new File([blob], "liffey-founders-archetype.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1129,7 +1373,7 @@
             await navigator.share({
               files: [file],
               title: `My Liffey Founders Club Profile: ${arch.name}`,
-              text: `I got "${arch.name}" on the Liffey Founders Club check-in!`
+              text: `${MODE_META[state.mode].shareCopy(arch.name)} ${EVENT_SIGNUP_URL}`
             });
             return;
           } catch (e) { /* Fallback to download if cancelled */ }
@@ -1150,18 +1394,31 @@
      */
     const stageContainer = document.getElementById("stage-container");
     const appHeader = document.getElementById("app-header");
+    const stagePillsEl = document.getElementById("stage-pills");
     const appFooter = document.getElementById("app-footer");
     const stepCounter = document.getElementById("step-counter");
     const btnBack = document.getElementById("btn-back");
     const btnNext = document.getElementById("btn-next");
 
+    function buildStagePills() {
+      const stageNames = MODE_META[state.mode].stages;
+      stagePillsEl.innerHTML = stageNames.map((label, idx) => `
+        <div class="stage-pill" id="stage-${idx}">
+          <span class="stage-label">${label}</span>
+          <div class="stage-bar"><div class="stage-fill" id="fill-${idx}"></div></div>
+        </div>
+      `).join("");
+    }
+
     function updateProgressUI(activeQuestions) {
+      const meta = MODE_META[state.mode];
       const q = activeQuestions[state.currentIndex];
       stepCounter.textContent = `${state.currentIndex + 1} / ${activeQuestions.length}`;
 
       [0, 1, 2].forEach(stageIdx => {
         const pill = document.getElementById(`stage-${stageIdx}`);
         const fill = document.getElementById(`fill-${stageIdx}`);
+        if (!pill || !fill) return;
         pill.classList.remove("active", "done");
 
         const stageQuestions = activeQuestions.filter(item => item.stage === stageIdx);
@@ -1180,22 +1437,24 @@
       });
 
       btnBack.style.visibility = state.currentIndex === 0 ? "hidden" : "visible";
-      btnNext.textContent = q.isLast ? "Finish & See Profile ✨" : "Next →";
+      btnNext.textContent = q.isLast ? meta.finishBtn : "Next →";
     }
 
     function renderWelcome() {
+      const meta = MODE_META[state.mode];
       appHeader.style.display = "none";
       appFooter.style.display = "none";
       stageContainer.innerHTML = `
         <div class="slide">
           <div class="welcome-box">
-            <h1 class="welcome-title serif">Liffey Founders Club</h1>
-            <p class="welcome-desc">A quick, 2-minute check-in on how you like to build, network, and share ideas.</p>
-            <button type="button" class="btn-primary" id="btn-start">Start Check-in →</button>
+            <h1 class="welcome-title serif">${meta.welcomeTitle}</h1>
+            <p class="welcome-desc">${meta.welcomeDesc}</p>
+            <button type="button" class="btn-primary" id="btn-start">${meta.startBtn}</button>
           </div>
         </div>
       `;
       document.getElementById("btn-start").addEventListener("click", () => {
+        buildStagePills();
         state.screen = "survey";
         state.currentIndex = 0;
         render();
@@ -1288,6 +1547,19 @@
         inputHTML = `
           <input type="text" class="text-input" id="q-text-input" placeholder="${q.placeholder}" value="${val}" autocomplete="off" />
         `;
+      } else if (q.type === "closing_post") {
+        inputHTML = `
+          <div class="field-stack">
+            <div>
+              <label class="field-label" for="post-note-input">${q.noteLabel}</label>
+              <textarea class="text-input" id="post-note-input" placeholder="${q.notePlaceholder}">${state.answers.post_note || ""}</textarea>
+            </div>
+            <div>
+              <label class="field-label" for="post-contact-input">${q.contactLabel}</label>
+              <input type="text" class="text-input" id="post-contact-input" placeholder="${q.contactPlaceholder}" value="${state.answers.contact_info || ""}" />
+            </div>
+          </div>
+        `;
       }
 
       stageContainer.innerHTML = `
@@ -1377,22 +1649,45 @@
             state.answers[q.id] = e.target.value;
           });
         }
+      } else if (q.type === "closing_post") {
+        const noteInp = document.getElementById("post-note-input");
+        const contactInp = document.getElementById("post-contact-input");
+        if (noteInp) {
+          noteInp.focus();
+          noteInp.addEventListener("input", (e) => {
+            state.answers.post_note = e.target.value;
+          });
+        }
+        if (contactInp) {
+          contactInp.addEventListener("input", (e) => {
+            state.answers.contact_info = e.target.value;
+          });
+        }
       }
     }
 
     async function renderResult() {
+      const meta = MODE_META[state.mode];
       appHeader.style.display = "none";
       appFooter.style.display = "none";
 
       const finalAnswers = { ...state.answers };
-      if (finalAnswers.gender_identity === "Other" && state.otherIdentityText.trim()) {
-        finalAnswers.gender_identity = `Other: ${state.otherIdentityText.trim()}`;
+      if (state.mode === "pre") {
+        delete finalAnswers.post_note;
+        delete finalAnswers.contact_info;
+        if (finalAnswers.gender_identity === "Other" && state.otherIdentityText.trim()) {
+          finalAnswers.gender_identity = `Other: ${state.otherIdentityText.trim()}`;
+        }
+      } else {
+        delete finalAnswers.desired_perspectives;
+        delete finalAnswers.startup_literacy;
       }
 
-      const arch = computeArchetype(finalAnswers);
+      const arch = computeArchetype(finalAnswers, state.mode);
       state.archetype = arch;
 
       const payload = {
+        mode: state.mode,
         submittedAt: new Date().toISOString(),
         archetype: arch.name,
         answers: finalAnswers
@@ -1401,7 +1696,7 @@
       stageContainer.innerHTML = `
         <div class="slide">
           <div class="result-card">
-            <span class="archetype-badge">Check-in Complete • Your Builder Profile</span>
+            <span class="archetype-badge">${meta.resultBadge}</span>
             <span class="archetype-emoji">${arch.emoji}</span>
             <h1 class="archetype-name serif">${arch.name}</h1>
             <div class="archetype-tagline">${arch.tagline}</div>
@@ -1411,7 +1706,7 @@
             </div>
             <div class="share-section">
               <button type="button" class="btn-primary" id="btn-save-results">Save results</button>
-              <div class="social-strip-label">Share the next event</div>
+              <div class="social-strip-label">${meta.shareLabel}</div>
               <div class="social-row">
                 <button type="button" class="social-btn" id="btn-share-linkedin" aria-label="Share on LinkedIn">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
@@ -1440,7 +1735,7 @@
         </div>
       `;
 
-      const sharePostText = `Heading to the next Liffey Founders Club in Dublin (my builder profile: ${arch.name}). Come along if you're building or exploring ideas:`;
+      const sharePostText = meta.shareCopy(arch.name);
       const toastEl = document.getElementById("share-toast");
 
       document.getElementById("btn-save-results").addEventListener("click", downloadArchetypeCard);
@@ -1480,7 +1775,12 @@
       document.getElementById("btn-restart").addEventListener("click", () => {
         state.screen = "welcome";
         state.currentIndex = 0;
-        state.answers = { desired_perspectives: [], startup_literacy: [] };
+        state.answers = {
+          desired_perspectives: [],
+          startup_literacy: [],
+          post_note: "",
+          contact_info: ""
+        };
         state.otherIdentityText = "";
         render();
       });
@@ -1523,11 +1823,10 @@
     btnNext.addEventListener("click", goNext);
     btnBack.addEventListener("click", goBack);
 
-    // Keyboard shortcuts (Enter to advance, A-F / 1-5 to select)
     document.addEventListener("keydown", (e) => {
       if (state.screen !== "survey") return;
-      if (document.activeElement && document.activeElement.tagName === "INPUT") {
-        if (e.key === "Enter") {
+      if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) {
+        if (e.key === "Enter" && document.activeElement.tagName === "INPUT") {
           e.preventDefault();
           goNext();
         }
